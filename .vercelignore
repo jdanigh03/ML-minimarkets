@@ -1,0 +1,7 @@
+# Evita que Vercel detecte este proyecto como un Backend en Python.
+# Python corre localmente en tu máquina; Vercel solo debe publicar el sitio estático en public/.
+requirements.txt
+src/
+*.xlsx
+CONTEXTO.md
+.claude/
