@@ -1,0 +1,604 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sistema de Gestión de Inventarios — Minimarkets</title>
+<style>
+:root{
+  --bg:#f6f7f9; --panel:#ffffff; --panel-2:#fbfcfd; --borde:#e3e7ec;
+  --txt:#1b2430; --txt-2:#5b6878; --txt-3:#8b98a8;
+  --acento:#2f5fd0; --acento-suave:#e8eefc;
+  --verde:#15803d; --verde-bg:#e7f6ec;
+  --amarillo:#b45309; --amarillo-bg:#fdf1dc;
+  --rojo:#c02626; --rojo-bg:#fceaea;
+  --sombra:0 1px 2px rgba(16,24,40,.06),0 1px 3px rgba(16,24,40,.05);
+  --mono:ui-monospace,"Cascadia Mono","Consolas",monospace;
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-tema="claro"]){
+    --bg:#12161c; --panel:#1a1f27; --panel-2:#151a21; --borde:#2a323d;
+    --txt:#e8edf3; --txt-2:#a3b0c0; --txt-3:#76849a;
+    --acento:#7aa2f7; --acento-suave:#1e2a45;
+    --verde:#5fd68b; --verde-bg:#16301f;
+    --amarillo:#f0b357; --amarillo-bg:#33260f;
+    --rojo:#f57b7b; --rojo-bg:#3a1a1a;
+    --sombra:0 1px 3px rgba(0,0,0,.4);
+  }
+}
+:root[data-tema="oscuro"]{
+  --bg:#12161c; --panel:#1a1f27; --panel-2:#151a21; --borde:#2a323d;
+  --txt:#e8edf3; --txt-2:#a3b0c0; --txt-3:#76849a;
+  --acento:#7aa2f7; --acento-suave:#1e2a45;
+  --verde:#5fd68b; --verde-bg:#16301f;
+  --amarillo:#f0b357; --amarillo-bg:#33260f;
+  --rojo:#f57b7b; --rojo-bg:#3a1a1a;
+  --sombra:0 1px 3px rgba(0,0,0,.4);
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--txt);
+  font:15px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;}
+.envoltura{max-width:1280px;margin:0 auto;padding:0 20px 64px}
+
+/* ---------- Encabezado ---------- */
+header{background:var(--panel);border-bottom:1px solid var(--borde);
+  position:sticky;top:0;z-index:20;box-shadow:var(--sombra)}
+.cab{max-width:1280px;margin:0 auto;padding:14px 20px;display:flex;
+  gap:16px;align-items:center;flex-wrap:wrap}
+.marca{font-weight:650;font-size:16px;letter-spacing:-.01em;margin-right:auto}
+.marca small{display:block;font-weight:400;font-size:12px;color:var(--txt-3)}
+select,input[type=search],button{font:inherit;color:var(--txt);background:var(--panel-2);
+  border:1px solid var(--borde);border-radius:8px;padding:7px 11px}
+select:focus,input:focus{outline:2px solid var(--acento);outline-offset:1px}
+button{cursor:pointer}
+.chip-tema{padding:7px 10px;font-size:13px}
+
+/* ---------- Navegación ---------- */
+nav{display:flex;gap:4px;border-bottom:1px solid var(--borde);
+  margin:0 0 24px;overflow-x:auto;background:var(--bg);position:sticky;top:59px;z-index:15}
+nav button{background:none;border:none;border-bottom:2px solid transparent;
+  border-radius:0;padding:12px 14px;color:var(--txt-2);font-size:14px;white-space:nowrap}
+nav button.activo{color:var(--acento);border-bottom-color:var(--acento);font-weight:600}
+
+/* ---------- Bloques ---------- */
+section{display:none;animation:aparecer .18s ease}
+section.activo{display:block}
+@keyframes aparecer{from{opacity:0;transform:translateY(4px)}to{opacity:1}}
+.panel{background:var(--panel);border:1px solid var(--borde);border-radius:12px;
+  padding:20px;margin-bottom:20px;box-shadow:var(--sombra)}
+.panel h2{margin:0 0 4px;font-size:16px;letter-spacing:-.01em}
+.panel h3{margin:22px 0 8px;font-size:13px;text-transform:uppercase;
+  letter-spacing:.05em;color:var(--txt-3)}
+.panel p.nota{margin:0 0 16px;color:var(--txt-2);font-size:13.5px;max-width:78ch}
+.aviso{background:var(--panel-2);border-left:3px solid var(--acento);
+  padding:11px 14px;border-radius:0 8px 8px 0;font-size:13px;color:var(--txt-2);margin:14px 0}
+.aviso b{color:var(--txt)}
+
+/* ---------- Tarjetas KPI ---------- */
+.tarjetas{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));
+  margin-bottom:20px}
+.kpi{background:var(--panel);border:1px solid var(--borde);border-radius:12px;
+  padding:16px 18px;box-shadow:var(--sombra)}
+.kpi .etq{font-size:12px;color:var(--txt-3);text-transform:uppercase;letter-spacing:.05em}
+.kpi .val{font-size:30px;font-weight:640;letter-spacing:-.02em;margin-top:6px;
+  font-variant-numeric:tabular-nums}
+.kpi .pie{font-size:12px;color:var(--txt-2);margin-top:2px}
+.kpi.rojo .val{color:var(--rojo)} .kpi.amarillo .val{color:var(--amarillo)}
+.kpi.verde .val{color:var(--verde)}
+
+/* ---------- Tablas ---------- */
+.marco{overflow-x:auto;border:1px solid var(--borde);border-radius:10px;background:var(--panel)}
+table{border-collapse:collapse;width:100%;font-size:13.5px}
+th{background:var(--panel-2);text-align:left;padding:10px 12px;font-weight:600;
+  font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:var(--txt-3);
+  border-bottom:1px solid var(--borde);position:sticky;top:0;white-space:nowrap}
+td{padding:9px 12px;border-bottom:1px solid var(--borde);white-space:nowrap}
+tbody tr:last-child td{border-bottom:none}
+tbody tr:hover{background:var(--panel-2)}
+td.num,th.num{text-align:right;font-variant-numeric:tabular-nums;font-family:var(--mono);font-size:12.5px}
+td.txt{white-space:normal;min-width:200px;color:var(--txt-2);font-size:12.5px}
+.pastilla{display:inline-block;padding:3px 9px;border-radius:999px;font-size:11.5px;
+  font-weight:600;letter-spacing:.02em}
+.p-verde{background:var(--verde-bg);color:var(--verde)}
+.p-amarillo{background:var(--amarillo-bg);color:var(--amarillo)}
+.p-rojo{background:var(--rojo-bg);color:var(--rojo)}
+.abc{display:inline-block;width:20px;height:20px;line-height:20px;text-align:center;
+  border-radius:5px;font-size:11px;font-weight:700;background:var(--acento-suave);color:var(--acento)}
+.filtros{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:14px}
+.filtros input[type=search]{flex:1;min-width:180px}
+.f-btn{padding:6px 12px;font-size:13px;border-radius:999px}
+.f-btn.activo{background:var(--acento);color:#fff;border-color:var(--acento)}
+
+/* ---------- Barras de factores ---------- */
+.barras{display:grid;gap:7px;margin:6px 0 4px}
+.barra{display:grid;grid-template-columns:90px 1fr 58px;align-items:center;gap:12px;font-size:13px}
+.barra .pista{height:22px;background:var(--panel-2);border-radius:6px;overflow:hidden;
+  border:1px solid var(--borde)}
+.barra .relleno{height:100%;background:linear-gradient(90deg,var(--acento),var(--acento));
+  opacity:.8;border-radius:5px}
+.barra .cifra{font-family:var(--mono);font-size:12.5px;color:var(--txt-2);text-align:right}
+.barra.alto .relleno{background:var(--amarillo);opacity:.85}
+
+/* ---------- Etapas del modelo ---------- */
+.etapas{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(300px,1fr))}
+.etapa{border:1px solid var(--borde);border-radius:10px;padding:16px;background:var(--panel-2)}
+.etapa .rot{font-size:11px;text-transform:uppercase;letter-spacing:.07em;color:var(--acento);
+  font-weight:700;margin-bottom:10px}
+.varlista{display:flex;flex-wrap:wrap;gap:5px;margin:8px 0 2px}
+.var{font-family:var(--mono);font-size:11.5px;background:var(--panel);border:1px solid var(--borde);
+  padding:2px 7px;border-radius:5px;color:var(--txt-2)}
+.var.mala{background:var(--rojo-bg);color:var(--rojo);border-color:transparent;
+  text-decoration:line-through}
+.formula{font-family:var(--mono);font-size:13px;background:var(--panel-2);border:1px solid var(--borde);
+  padding:12px 14px;border-radius:8px;margin:10px 0;overflow-x:auto;color:var(--txt)}
+.formula b{color:var(--acento)}
+figure{margin:0}
+svg{max-width:100%;height:auto;display:block}
+.leyenda{display:flex;gap:16px;flex-wrap:wrap;font-size:12.5px;color:var(--txt-2);margin-top:10px}
+.leyenda span{display:flex;align-items:center;gap:6px}
+.punto{width:10px;height:10px;border-radius:3px;display:inline-block}
+footer{color:var(--txt-3);font-size:12.5px;text-align:center;padding:28px 0 0;
+  border-top:1px solid var(--borde);margin-top:32px}
+@media(max-width:640px){
+  .kpi .val{font-size:24px}
+  nav{top:0;position:static}
+  header{position:static}
+}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="cab">
+    <div class="marca">Sistema de Gestión de Inventarios
+      <small id="sub">Simulación del modelo predictivo — sin entrenamiento</small></div>
+    <select id="selTienda" aria-label="Establecimiento"></select>
+    <button class="chip-tema" id="btnTema" title="Cambiar tema">◐ Tema</button>
+  </div>
+</header>
+
+<div class="envoltura">
+  <nav id="nav">
+    <button data-vista="resumen" class="activo">Resumen</button>
+    <button data-vista="modelo">Cómo funciona el modelo</button>
+    <button data-vista="reabastecer">Reabastecimiento</button>
+    <button data-vista="vencimientos">Vencimientos</button>
+    <button data-vista="flujo">Flujo del sistema</button>
+  </nav>
+
+  <!-- ================= RESUMEN ================= -->
+  <section id="resumen" class="activo">
+    <div class="tarjetas" id="kpis"></div>
+    <div class="panel">
+      <h2>Prioridades de hoy</h2>
+      <p class="nota">Productos que requieren acción, ordenados por urgencia. El estado
+        compara el stock actual contra el punto de reorden calculado con la demanda
+        pronosticada.</p>
+      <div class="marco"><table id="tblPrioridad"></table></div>
+    </div>
+    <div class="panel">
+      <h2>Composición del inventario</h2>
+      <p class="nota">Distribución por clase ABC: qué parte del capital está en cada grupo.</p>
+      <div id="barrasAbc" class="barras"></div>
+    </div>
+  </section>
+
+  <!-- ================= MODELO ================= -->
+  <section id="modelo">
+    <div class="panel">
+      <h2>El modelo, paso a paso</h2>
+      <p class="nota">Elegí un producto para ver exactamente qué variables entran, qué ocurre
+        adentro y qué sale. Los números son reales, calculados sobre el historial del Excel.</p>
+      <div class="filtros">
+        <select id="selProducto" style="min-width:260px"></select>
+      </div>
+      <div class="etapas">
+        <div class="etapa">
+          <div class="rot">1 · Qué entra</div>
+          <div id="entrada"></div>
+        </div>
+        <div class="etapa">
+          <div class="rot">2 · Qué pasa adentro</div>
+          <div class="formula">demanda = <b>nivel_base</b> × <b>factor_día</b> × <b>factor_feriado</b></div>
+          <div id="interior"></div>
+        </div>
+        <div class="etapa">
+          <div class="rot">3 · Qué sale</div>
+          <div id="salida"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h2>Descomposición de la predicción</h2>
+      <p class="nota">Cada unidad pronosticada queda explicada: de dónde sale y por qué.</p>
+      <div class="marco"><table id="tblDescomp"></table></div>
+      <figure id="grafico"></figure>
+    </div>
+
+    <div class="panel">
+      <h2>Lo que el modelo aprendió del historial</h2>
+      <p class="nota">Factores estimados sobre las 32 tiendas. El día de la semana es la señal
+        dominante (autocorrelación lag-7 ≈ 0,47 frente a lag-1 ≈ 0,27).</p>
+      <div id="barrasDow" class="barras"></div>
+      <div class="aviso" id="notaFeriado"></div>
+      <h3>Por qué un modelo global y no uno por producto</h3>
+      <p class="nota" id="notaGlobal"></p>
+    </div>
+  </section>
+
+  <!-- ================= REABASTECIMIENTO ================= -->
+  <section id="reabastecer">
+    <div class="panel">
+      <h2>Decisión de reabastecimiento</h2>
+      <p class="nota">La predicción se convierte en decisión: demanda durante el lead time,
+        stock de seguridad, punto de reorden y cantidad a pedir.</p>
+      <div class="formula">
+        ROP = <b>demanda_pronosticada(lead time)</b> + <b>stock_seguridad</b><br>
+        SS<sub>ml</sub> = cuantil_alto − p50 &nbsp;&nbsp;|&nbsp;&nbsp;
+        SS<sub>clásico</sub> = z·√(LT·σ<sub>d</sub>² + d̄²·σ<sub>LT</sub>²)
+      </div>
+      <div class="filtros">
+        <input type="search" id="buscar" placeholder="Buscar producto…">
+        <button class="f-btn activo" data-estado="TODOS">Todos</button>
+        <button class="f-btn" data-estado="ROJO">Rojo</button>
+        <button class="f-btn" data-estado="AMARILLO">Amarillo</button>
+        <button class="f-btn" data-estado="VERDE">Verde</button>
+      </div>
+      <div class="marco"><table id="tblReab"></table></div>
+      <div class="aviso"><b>Las dos columnas SS se muestran juntas a propósito.</b>
+        La fórmula clásica supone demanda normal con varianza constante; el cuantil del
+        modelo se adapta al producto y a la fecha. Donde más difieren es donde más aporta
+        el enfoque predictivo.</div>
+    </div>
+  </section>
+
+  <!-- ================= VENCIMIENTOS ================= -->
+  <section id="vencimientos">
+    <div class="panel">
+      <h2>Riesgo de vencimiento</h2>
+      <p class="nota">Para cada lote se compara la venta proyectada hasta la fecha de
+        vencimiento contra las unidades disponibles. El semáforo deja de ser una regla de
+        días y pasa a ser una pérdida estimada en bolivianos.</p>
+      <div class="formula">cobertura = <b>demanda_pronosticada(hasta vencimiento)</b> ÷ <b>unidades en el lote</b></div>
+      <div class="marco"><table id="tblVenc"></table></div>
+      <div class="aviso"><b>Supuesto de la simulación:</b> el stock actual se reparte entre
+        los lotes abiertos por FEFO (primero el que vence antes), por lo que el riesgo
+        tiende a quedar <b>sobreestimado</b>. En un sistema real el stock por lote se leería
+        del registro de inventario.</div>
+    </div>
+  </section>
+
+  <!-- ================= FLUJO ================= -->
+  <section id="flujo">
+    <div class="panel">
+      <h2>Arquitectura del sistema</h2>
+      <p class="nota">El Machine Learning no calcula el EOQ ni el stock de seguridad: solo
+        predice la demanda. Esa predicción alimenta las fórmulas de inventario.</p>
+      <figure>
+      <svg viewBox="0 0 940 400" role="img" aria-label="Diagrama del flujo del sistema">
+        <defs>
+          <marker id="fl" markerWidth="9" markerHeight="9" refX="7" refY="3.2" orient="auto">
+            <path d="M0,0 L7,3.2 L0,6.4 z" fill="var(--txt-3)"/>
+          </marker>
+          <style>
+            .caja{fill:var(--panel-2);stroke:var(--borde);stroke-width:1.5}
+            .caja-ml{fill:var(--acento-suave);stroke:var(--acento);stroke-width:1.5}
+            .rot-c{fill:var(--txt);font:600 13px system-ui;text-anchor:middle}
+            .rot-s{fill:var(--txt-2);font:11px system-ui;text-anchor:middle}
+            .flecha{stroke:var(--txt-3);stroke-width:1.6;fill:none;marker-end:url(#fl)}
+            .etq{fill:var(--txt-3);font:10.5px system-ui;text-anchor:middle}
+          </style>
+        </defs>
+        <rect class="caja" x="18" y="150" width="130" height="62" rx="9"/>
+        <text class="rot-c" x="83" y="176">Excel</text>
+        <text class="rot-s" x="83" y="193">8 hojas · 115.200 filas</text>
+        <path class="flecha" d="M152,181 L196,181"/>
+
+        <rect class="caja" x="200" y="150" width="140" height="62" rx="9"/>
+        <text class="rot-c" x="270" y="170">Carga y limpieza</text>
+        <text class="rot-s" x="270" y="187">faltantes · fechas</text>
+        <text class="rot-s" x="270" y="201">duplicados · tipos</text>
+        <path class="flecha" d="M344,181 L388,181"/>
+
+        <rect class="caja" x="392" y="150" width="140" height="62" rx="9"/>
+        <text class="rot-c" x="462" y="170">Variables (X)</text>
+        <text class="rot-s" x="462" y="187">rezagos · calendario</text>
+        <text class="rot-s" x="462" y="201">producto · ABC</text>
+        <path class="flecha" d="M536,181 L580,181"/>
+
+        <rect class="caja-ml" x="584" y="140" width="150" height="82" rx="9"/>
+        <text class="rot-c" x="659" y="166">Machine Learning</text>
+        <text class="rot-s" x="659" y="184">LightGBM global</text>
+        <text class="rot-s" x="659" y="199">p50 · cuantil alto</text>
+        <text class="rot-s" x="659" y="214">horizonte 7 días</text>
+
+        <rect class="caja" x="392" y="42" width="140" height="62" rx="9"/>
+        <text class="rot-c" x="462" y="68">Indicadores</text>
+        <text class="rot-s" x="462" y="85">ABC · EOQ · rotación</text>
+        <path class="flecha" d="M462,146 L462,110"/>
+        <text class="etq" x="500" y="130">alimentan</text>
+
+        <path class="flecha" d="M738,181 L788,181"/>
+        <rect class="caja" x="792" y="140" width="132" height="82" rx="9"/>
+        <text class="rot-c" x="858" y="166">Decisión</text>
+        <text class="rot-s" x="858" y="184">SS · punto reorden</text>
+        <text class="rot-s" x="858" y="199">cantidad a pedir</text>
+        <text class="rot-s" x="858" y="214">riesgo vencimiento</text>
+
+        <path class="flecha" d="M858,226 L858,268"/>
+        <rect class="caja" x="700" y="272" width="224" height="58" rx="9"/>
+        <text class="rot-c" x="812" y="296">Alertas y tablero</text>
+        <text class="rot-s" x="812" y="314">verde · amarillo · rojo</text>
+
+        <path class="flecha" d="M696,301 L560,301"/>
+        <rect class="caja" x="392" y="272" width="164" height="58" rx="9"/>
+        <text class="rot-c" x="474" y="296">Encargado</text>
+        <text class="rot-s" x="474" y="314">qué pedir y qué controlar</text>
+
+        <text class="etq" x="659" y="252">la incertidumbre del pronóstico</text>
+        <text class="etq" x="659" y="266">se vuelve stock de seguridad</text>
+      </svg>
+      </figure>
+    </div>
+    <div class="panel">
+      <h2>Estado del proyecto</h2>
+      <p class="nota">Esta página es una <b>simulación del mecanismo</b>: reproduce de forma
+        transparente la relación que un LightGBM aprendería, sin entrenar todavía. El resto
+        del sistema depende de una interfaz común, así que pasar al modelo real implica
+        cambiar una sola clase.</p>
+      <div class="formula" id="notaEstado"></div>
+    </div>
+  </section>
+
+  <footer id="pie"></footer>
+</div>
+
+<script>
+const DATOS = /*__DATOS__*/null;
+const $ = s => document.querySelector(s);
+const cls = e => e==='ROJO'?'p-rojo':e==='AMARILLO'?'p-amarillo':'p-verde';
+const n0 = v => v==null?'—':Math.round(v).toLocaleString('es-BO');
+const n1 = v => v==null?'—':v.toLocaleString('es-BO',{minimumFractionDigits:1,maximumFractionDigits:1});
+const bs = v => v==null?'—':'Bs '+v.toLocaleString('es-BO',{minimumFractionDigits:2,maximumFractionDigits:2});
+const ORDEN = {ROJO:0, AMARILLO:1, VERDE:2};
+let tienda, filtroEstado='TODOS';
+
+/* ---------- Tabla generica ---------- */
+function tabla(el, cols, filas){
+  const th = cols.map(c=>`<th class="${c.num?'num':''}">${c.t}</th>`).join('');
+  const tr = filas.map(f=>'<tr>'+cols.map(c=>{
+    const v = c.v(f);
+    return `<td class="${c.num?'num':(c.txt?'txt':'')}">${v}</td>`;
+  }).join('')+'</tr>').join('');
+  el.innerHTML = `<thead><tr>${th}</tr></thead><tbody>${tr}</tbody>`;
+}
+
+/* ---------- Resumen ---------- */
+function pintarResumen(){
+  const r = tienda.resumen;
+  $('#kpis').innerHTML = [
+    ['rojo','Pedir ahora', r.rojos, 'stock bajo el nivel de seguridad'],
+    ['amarillo','En punto de reorden', r.amarillos, 'programar el pedido'],
+    ['verde','En nivel normal', r.verdes, `de ${r.productos} productos`],
+    ['rojo','Lotes en riesgo', r.lotes_riesgo, bs(r.perdida_bs)+' de pérdida estimada'],
+    ['','Valor del inventario', bs(r.valor_inventario), 'capital inmovilizado hoy'],
+  ].map(([c,e,v,p])=>`<div class="kpi ${c}"><div class="etq">${e}</div>
+      <div class="val">${typeof v==='number'?n0(v):v}</div><div class="pie">${p}</div></div>`).join('');
+
+  const pri = tienda.productos.filter(p=>p.estado!=='VERDE')
+    .sort((a,b)=>ORDEN[a.estado]-ORDEN[b.estado] || b.valor-a.valor);
+  tabla($('#tblPrioridad'), [
+    {t:'Estado', v:p=>`<span class="pastilla ${cls(p.estado)}">${p.estado}</span>`},
+    {t:'Producto', v:p=>p.producto},
+    {t:'ABC', v:p=>`<span class="abc">${p.abc}</span>`},
+    {t:'Stock', v:p=>n0(p.stock), num:1},
+    {t:'Punto reorden', v:p=>n0(p.rop), num:1},
+    {t:'Cobertura', v:p=>p.cobertura==null?'—':n1(p.cobertura)+' d', num:1},
+    {t:'Pedir (EOQ)', v:p=>n0(p.eoq), num:1},
+    {t:'Recomendación', v:p=>p.accion, txt:1},
+  ], pri.length?pri:[]);
+  if(!pri.length) $('#tblPrioridad').innerHTML =
+    '<tbody><tr><td class="txt">Ningún producto requiere acción hoy.</td></tr></tbody>';
+
+  const porAbc = {};
+  tienda.productos.forEach(p=>{
+    porAbc[p.abc] = porAbc[p.abc] || {n:0, v:0};
+    porAbc[p.abc].n++; porAbc[p.abc].v += p.valor||0;
+  });
+  const total = Object.values(porAbc).reduce((s,x)=>s+x.v,0) || 1;
+  $('#barrasAbc').innerHTML = ['A','B','C'].filter(k=>porAbc[k]).map(k=>{
+    const x = porAbc[k], pct = x.v/total*100;
+    return `<div class="barra"><div>Clase ${k} <span style="color:var(--txt-3)">(${x.n})</span></div>
+      <div class="pista"><div class="relleno" style="width:${pct.toFixed(1)}%"></div></div>
+      <div class="cifra">${pct.toFixed(0)}%</div></div>`;
+  }).join('');
+}
+
+/* ---------- Modelo ---------- */
+function pintarModelo(){
+  const sel = $('#selProducto');
+  const previo = sel.value;
+  sel.innerHTML = tienda.productos.map(p=>`<option value="${p.sku}">${p.producto}</option>`).join('');
+  if(tienda.productos.some(p=>p.sku===previo)) sel.value = previo;
+  pintarProducto();
+
+  const f = DATOS.meta.factores_dow, max = Math.max(...f);
+  $('#barrasDow').innerHTML = DATOS.meta.dias_nombre.map((d,i)=>
+    `<div class="barra ${f[i]>1.1?'alto':''}"><div>${d}</div>
+     <div class="pista"><div class="relleno" style="width:${(f[i]/max*100).toFixed(1)}%"></div></div>
+     <div class="cifra">×${f[i].toFixed(3)}</div></div>`).join('');
+  $('#notaFeriado').innerHTML = `<b>Factor feriado: ×${DATOS.meta.factor_feriado.toFixed(3)}</b> —
+    un feriado vende ${Math.round((DATOS.meta.factor_feriado-1)*100)}% más que un día normal.
+    Por eso el calendario de la ventana a predecir es una variable del modelo: los feriados
+    futuros sí se conocen de antemano.`;
+  $('#notaGlobal').textContent =
+    `Hay ${DATOS.meta.n_series} series (producto × tienda) con solo ${DATOS.meta.dias_historial} días cada una. `+
+    `Eso es poco para ajustar un modelo por producto, pero las ${DATOS.meta.n_filas.toLocaleString('es-BO')} `+
+    `filas juntas alcanzan de sobra para uno solo compartido, donde el producto, la categoría y `+
+    `la tienda entran como variables en vez de como modelos separados.`;
+  $('#notaEstado').innerHTML =
+    `SimuladorLightGBM  →  <b>hoy</b>: reproduce el mecanismo, no entrena.<br>`+
+    `LightGBMReal       →  <b>después</b>: objective='tweedie' / 'quantile', estrategia directa por horizonte.`;
+}
+
+function pintarProducto(){
+  const p = tienda.productos.find(x=>x.sku===$('#selProducto').value) || tienda.productos[0];
+  const m = DATOS.meta;
+
+  const nombres = {lag_1:'venta de ayer', lag_7:'misma fecha semana pasada',
+    media_7:'promedio 7 días', media_28:'promedio 28 días', std_14:'volatilidad 14 días',
+    media_mismo_dow_4sem:'promedio mismo día (4 sem.)', dow:'día de la semana',
+    es_quincena:'¿es quincena?', findes_en_ventana:'fines de semana en la ventana',
+    feriados_en_ventana:'feriados en la ventana'};
+  $('#entrada').innerHTML =
+    Object.entries(p.features).map(([k,v])=>
+      `<div class="barra" style="grid-template-columns:1fr 62px;gap:8px">
+        <div style="font-size:12.5px;color:var(--txt-2)"><span class="var">${k}</span> ${nombres[k]||''}</div>
+        <div class="cifra">${v==null?'—':n1(v)}</div></div>`).join('')
+    + `<h3>Excluidas por fuga de información</h3>
+       <div class="varlista">${m.excluidas.map(v=>`<span class="var mala">${v}</span>`).join('')}</div>
+       <p class="nota" style="font-size:12.5px;margin-top:8px">Se registran después de la venta
+       del día: usarlas inflaría las métricas y el modelo fallaría en producción.</p>`;
+
+  $('#interior').innerHTML = `
+    <div class="barra" style="grid-template-columns:1fr 72px;gap:8px">
+      <div>nivel_base <span style="color:var(--txt-3)">— media de 7 y 28 días</span></div>
+      <div class="cifra">${n1(p.nivel_base)}</div></div>
+    <div class="barra" style="grid-template-columns:1fr 72px;gap:8px">
+      <div>σ reciente <span style="color:var(--txt-3)">— alimenta el stock de seguridad</span></div>
+      <div class="cifra">${n1(p.sigma)}</div></div>
+    <div class="barra" style="grid-template-columns:1fr 72px;gap:8px">
+      <div>clase ABC → cuantil de servicio</div>
+      <div class="cifra">${(m.cuantiles[p.abc]*100).toFixed(1)}%</div></div>
+    <p class="nota" style="font-size:12.5px;margin-top:12px">El LightGBM real aprende además
+    interacciones que este simulador multiplicativo no puede representar, por ejemplo
+    «viernes de quincena en bebidas».</p>`;
+
+  const total = p.pron.reduce((s,v)=>s+v,0);
+  $('#salida').innerHTML = `
+    <div class="kpi" style="border:none;padding:0;box-shadow:none;background:none">
+      <div class="etq">Demanda pronosticada · ${m.horizonte} días</div>
+      <div class="val">${n0(total)}<span style="font-size:14px;color:var(--txt-3)"> u</span></div>
+      <div class="pie">promedio ${n1(total/m.horizonte)} u/día</div></div>
+    <h3>Se convierte en</h3>
+    ${[['Demanda en lead time', n0(p.dem_lt)+' u'],
+       ['Stock de seguridad (ML)', n0(p.ss_ml)+' u'],
+       ['Punto de reorden', n0(p.rop)+' u'],
+       ['Stock actual', n0(p.stock)+' u'],
+       ['Cantidad a pedir (EOQ)', n0(p.eoq)+' u']].map(([a,b])=>
+      `<div class="barra" style="grid-template-columns:1fr 78px;gap:8px">
+        <div style="color:var(--txt-2)">${a}</div><div class="cifra">${b}</div></div>`).join('')}
+    <div style="margin-top:12px"><span class="pastilla ${cls(p.estado)}">${p.estado}</span>
+      <span style="font-size:12.5px;color:var(--txt-2)"> ${p.accion}</span></div>`;
+
+  tabla($('#tblDescomp'), [
+    {t:'Fecha', v:d=>d.fecha}, {t:'Día', v:d=>d.dia},
+    {t:'nivel_base', v:()=>n1(p.nivel_base), num:1},
+    {t:'× factor_día', v:d=>'×'+m.factores_dow[d.dow].toFixed(3), num:1},
+    {t:'× factor_feriado', v:d=>'×'+(d.feriado?m.factor_feriado.toFixed(3):'1.000'), num:1},
+    {t:'= predicción', v:(d,i)=>'<b>'+n1(p.pron[m.fechas.indexOf(d)])+'</b>', num:1},
+  ], m.fechas);
+
+  const w=880,h=190,pad=34, mx=Math.max(...p.pron)*1.15 || 1;
+  const px=i=>pad+i*(w-pad*2)/(p.pron.length-1), py=v=>h-28-(v/mx)*(h-52);
+  const linea = p.pron.map((v,i)=>`${i?'L':'M'}${px(i).toFixed(1)},${py(v).toFixed(1)}`).join(' ');
+  $('#grafico').innerHTML = `
+   <svg viewBox="0 0 ${w} ${h}" role="img" aria-label="Pronóstico diario">
+     <path d="${linea} L${px(p.pron.length-1)},${h-28} L${pad},${h-28} Z"
+        fill="var(--acento)" opacity=".10"/>
+     <path d="${linea}" fill="none" stroke="var(--acento)" stroke-width="2.2"
+        stroke-linejoin="round"/>
+     ${p.pron.map((v,i)=>`<circle cx="${px(i)}" cy="${py(v)}" r="4" fill="var(--acento)"/>
+       <text x="${px(i)}" y="${py(v)-12}" text-anchor="middle"
+         style="font:11px system-ui;fill:var(--txt-2)">${n1(v)}</text>
+       <text x="${px(i)}" y="${h-9}" text-anchor="middle"
+         style="font:11px system-ui;fill:${m.fechas[i].dow>=4?'var(--amarillo)':'var(--txt-3)'}">
+         ${m.fechas[i].dia}</text>`).join('')}
+   </svg>
+   <div class="leyenda">
+     <span><i class="punto" style="background:var(--acento)"></i> demanda esperada (p50)</span>
+     <span><i class="punto" style="background:var(--amarillo)"></i> viernes / sábado / domingo</span>
+   </div>`;
+}
+
+/* ---------- Reabastecimiento ---------- */
+function pintarReab(){
+  const q = $('#buscar').value.toLowerCase();
+  const filas = tienda.productos
+    .filter(p=>filtroEstado==='TODOS'||p.estado===filtroEstado)
+    .filter(p=>p.producto.toLowerCase().includes(q))
+    .sort((a,b)=>ORDEN[a.estado]-ORDEN[b.estado] || a.producto.localeCompare(b.producto));
+  tabla($('#tblReab'), [
+    {t:'Estado', v:p=>`<span class="pastilla ${cls(p.estado)}">${p.estado}</span>`},
+    {t:'Producto', v:p=>p.producto},
+    {t:'Categoría', v:p=>`<span style="color:var(--txt-3)">${p.categoria}</span>`},
+    {t:'ABC', v:p=>`<span class="abc">${p.abc}</span>`},
+    {t:'Stock', v:p=>n0(p.stock), num:1},
+    {t:'Lead time', v:p=>n1(p.lt)+' d', num:1},
+    {t:'Dem. en LT', v:p=>n0(p.dem_lt), num:1},
+    {t:'SS ML', v:p=>n0(p.ss_ml), num:1},
+    {t:'SS clásico', v:p=>`<span style="color:var(--txt-3)">${n0(p.ss_clasico)}</span>`, num:1},
+    {t:'Punto reorden', v:p=>'<b>'+n0(p.rop)+'</b>', num:1},
+    {t:'Pedir (EOQ)', v:p=>n0(p.eoq), num:1},
+    {t:'Acción', v:p=>p.accion, txt:1},
+  ], filas);
+}
+
+/* ---------- Vencimientos ---------- */
+function pintarVenc(){
+  tabla($('#tblVenc'), [
+    {t:'Estado', v:a=>`<span class="pastilla ${cls(a.estado)}">${a.estado}</span>`},
+    {t:'Producto', v:a=>a.producto},
+    {t:'Lote', v:a=>`<span style="color:var(--txt-3)">${a.lote}</span>`},
+    {t:'Vence', v:a=>a.vence},
+    {t:'Días', v:a=>n0(a.dias), num:1},
+    {t:'Unidades', v:a=>n0(a.cantidad), num:1},
+    {t:'Venta proyectada', v:a=>n0(a.venta_proyectada), num:1},
+    {t:'Cobertura', v:a=>n1(a.cobertura)+'×', num:1},
+    {t:'En riesgo', v:a=>n0(a.unidades_riesgo), num:1},
+    {t:'Pérdida estimada', v:a=>'<b>'+bs(a.perdida)+'</b>', num:1},
+  ], tienda.alertas);
+}
+
+/* ---------- Arranque ---------- */
+function cambiarTienda(){
+  tienda = DATOS.tiendas.find(t=>t.id===$('#selTienda').value);
+  pintarResumen(); pintarModelo(); pintarReab(); pintarVenc();
+}
+function iniciar(){
+  const m = DATOS.meta;
+  $('#selTienda').innerHTML = DATOS.tiendas
+    .map(t=>`<option value="${t.id}">${t.id} · ${t.nombre}</option>`).join('');
+  $('#sub').textContent = `Corte ${m.corte} · horizonte ${m.horizonte} días · `+
+    `${m.n_variables} variables · simulación sin entrenamiento`;
+  $('#pie').innerHTML = `Generado el ${m.generado} · historial ${m.inicio} → ${m.corte} `+
+    `(${m.dias_historial} días) · ${m.n_series} series · `+
+    `${m.n_filas.toLocaleString('es-BO')} registros de venta diaria.<br>
+     Ningún modelo fue entrenado: los factores provienen de estadística descriptiva del historial.`;
+
+  $('#selTienda').onchange = cambiarTienda;
+  $('#selProducto').onchange = pintarProducto;
+  $('#buscar').oninput = pintarReab;
+  document.querySelectorAll('.f-btn').forEach(b=>b.onclick=()=>{
+    document.querySelectorAll('.f-btn').forEach(x=>x.classList.remove('activo'));
+    b.classList.add('activo'); filtroEstado = b.dataset.estado; pintarReab();
+  });
+  $('#nav').onclick = e => {
+    if(e.target.tagName!=='BUTTON') return;
+    document.querySelectorAll('#nav button').forEach(b=>b.classList.remove('activo'));
+    document.querySelectorAll('section').forEach(s=>s.classList.remove('activo'));
+    e.target.classList.add('activo');
+    $('#'+e.target.dataset.vista).classList.add('activo');
+  };
+  $('#btnTema').onclick = () => {
+    const oscuro = matchMedia('(prefers-color-scheme:dark)').matches;
+    const actual = document.documentElement.dataset.tema || (oscuro?'oscuro':'claro');
+    document.documentElement.dataset.tema = actual==='oscuro'?'claro':'oscuro';
+  };
+  cambiarTienda();
+}
+iniciar();
+</script>
+</body>
+</html>
