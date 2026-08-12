@@ -1,0 +1,9 @@
+# Dependencias para GENERAR el tablero en tu maquina.
+# Vercel no las instala: solo publica el HTML ya generado en public/.
+pandas>=2.0
+numpy>=1.24
+openpyxl>=3.1
+
+# Etapa posterior (cuando toque entrenar el modelo de verdad):
+# lightgbm>=4.0
+# scikit-learn>=1.3

@@ -1,0 +1,47 @@
+# --- Herramientas de asistencia / editor ---------------------------------
+.claude/
+.vscode/
+.idea/
+*.code-workspace
+
+# --- Vercel ---------------------------------------------------------------
+.vercel/
+
+# --- Python ---------------------------------------------------------------
+__pycache__/
+*.py[cod]
+*$py.class
+.Python
+build/
+dist/
+*.egg-info/
+
+# Entornos virtuales
+.venv/
+venv/
+env/
+ENV/
+
+# Cache de herramientas
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.ipynb_checkpoints/
+
+# --- Salidas antiguas / temporales ---------------------------------------
+# public/ SI se versiona: es lo que publica Vercel.
+salida/
+*.log
+*.tmp
+scratch/
+
+# --- Excel ----------------------------------------------------------------
+# Archivos de bloqueo que crea Excel al abrir el libro
+~$*.xlsx
+~$*.xls
+
+# --- Sistema operativo ----------------------------------------------------
+Thumbs.db
+ehthumbs.db
+desktop.ini
+.DS_Store

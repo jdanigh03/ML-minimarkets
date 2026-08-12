@@ -17,12 +17,17 @@ Sistema de demostración que recorre el flujo completo con los datos reales, sin
 | `src/inventario.py` | **Lo que SALE**: demanda en lead time, SS por ML y clásico, ROP, EOQ, semáforos, riesgo de vencimiento |
 | `src/pipeline.py` | Motor: calcula todo una vez y lo devuelve como datos (lo consumen consola y web) |
 | `src/simulacion.py` | Presentación en **consola**: 6 etapas, entrada → interior → salida → decisión → alertas → tablero |
-| `src/tablero.py` + `src/plantilla.html` | Presentación **web**: genera `salida/tablero.html` autocontenido |
+| `src/tablero.py` + `src/plantilla.html` | Presentación **web**: genera `public/index.html` autocontenido |
 
 ```bash
 python src/simulacion.py      # recorrido didáctico en consola
-python src/tablero.py         # genera salida/tablero.html (abrir con doble clic)
+python src/tablero.py         # genera public/index.html (abrir con doble clic)
 ```
+
+**Despliegue:** sitio estático en Vercel. Python corre en la máquina local, no en Vercel;
+se publica el HTML ya generado. `vercel.json` fija `outputDirectory: "public"`, de modo que
+el Excel y el código fuente **no** quedan accesibles desde la web. Instrucciones en
+[README.md](README.md). Repo: `github.com/jdanigh03/ML-minimarkets`.
 
 Requiere `pandas` + `openpyxl` (instalados). `lightgbm` **no** hace falta todavía.
 El HTML (~850 KB) trae los 32 establecimientos embebidos: el selector de tienda y de producto

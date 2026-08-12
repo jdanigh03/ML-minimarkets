@@ -2,9 +2,9 @@
 
     python src/tablero.py
 
-Produce salida/tablero.html: un unico archivo con su CSS y su JS incrustados,
+Produce public/index.html: un unico archivo con su CSS y su JS incrustados,
 sin dependencias externas ni servidor. Se abre con doble clic en cualquier
-navegador, lo que lo hace apto para presentar la tesis en cualquier maquina.
+navegador, y esa misma carpeta 'public/' es la que publica Vercel.
 
 Calcula los 32 establecimientos y los deja embebidos, de modo que el selector
 de tienda y de producto funcionan sin volver a ejecutar Python.
@@ -26,7 +26,8 @@ from features import COLUMNAS_MODELO, FUGA_DE_INFORMACION
 from modelo import SimuladorLightGBM
 from pipeline import DIAS, ejecutar
 
-SALIDA = cfg.RAIZ / "salida" / "tablero.html"
+# public/ es la carpeta que Vercel publica (ver vercel.json -> outputDirectory).
+SALIDA = cfg.RAIZ / "public" / "index.html"
 
 FEATURES_VISIBLES = ["lag_1", "lag_7", "media_7", "media_28", "std_14",
                      "media_mismo_dow_4sem", "dow", "es_quincena",
@@ -131,6 +132,7 @@ def main():
     kb = SALIDA.stat().st_size / 1024
     print(f"Listo -> {SALIDA}  ({kb:,.0f} KB)")
     print("Abrelo con doble clic; no necesita servidor ni internet.")
+    print("Para publicar: git add public/ && git commit && git push  (Vercel sirve public/).")
 
 
 if __name__ == "__main__":
